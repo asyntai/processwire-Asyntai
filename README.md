@@ -57,11 +57,11 @@ Once connected, you can manage your chatbot settings, review chat logs, and cust
 Email us at hello@asyntai.com or try our chatbot directly at [asyntai.com/](https://asyntai.com/)
 
 
-![Asyntai AI chatbot 1](https://asyntai.com/static/images/ai-chatbot-for-websites-1.png)
-![Asyntai AI chatbot 2](https://asyntai.com/static/images/ai-chatbot-for-websites-2.png)
-![Asyntai AI chatbot 3](https://asyntai.com/static/images/ai-chatbot-for-websites-3.png)
-![Asyntai AI chatbot 4](https://asyntai.com/static/images/ai-chatbot-for-websites-4.png)
-![Asyntai AI chatbot 5](https://asyntai.com/static/images/ai-chatbot-for-websites-5.png)
+![Asyntai AI chatbot 1](https://raw.githubusercontent.com/asyntai/processwire-Asyntai/main/assets/screenshot-1.png)
+![Asyntai AI chatbot 2](https://raw.githubusercontent.com/asyntai/processwire-Asyntai/main/assets/screenshot-2.png)
+![Asyntai AI chatbot 3](https://raw.githubusercontent.com/asyntai/processwire-Asyntai/main/assets/screenshot-3.png)
+![Asyntai AI chatbot 4](https://raw.githubusercontent.com/asyntai/processwire-Asyntai/main/assets/screenshot-4.png)
+![Asyntai AI chatbot 5](https://raw.githubusercontent.com/asyntai/processwire-Asyntai/main/assets/screenshot-5.png)
 
 
 
