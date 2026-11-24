@@ -13,6 +13,8 @@ This plugin embeds the Asyntai chatbot on your ProcessWire site and provides a s
 
 •	**Knows your website**: Customized just for you; it follows your instructions.
 
+•	**Always up to date**: Share your published pages with the chatbot directly, so its answers follow every change you make.
+
 •	**Works in all languages**: Automatically detects and answers in the visitor’s language.
 
 •	**Fast responses (1–3s)**: Keeps customers from bouncing.
@@ -31,10 +33,11 @@ This plugin embeds the Asyntai chatbot on your ProcessWire site and provides a s
 After installation:
 
 1. Go to Modules → Asyntai 
-2. Click "Get started" to connect your Asyntai account
-3. Sign in or create a free account
-4. The module will automatically save your connection
-5. The chatbot is now live on your site!
+2. Leave "Let the chatbot read my published pages directly" ticked to share your pages with the chatbot
+3. Click "Get started" to connect your Asyntai account
+4. Sign in or create a free account
+5. The module will automatically save your connection
+6. The chatbot is now live on your site!
 
 Don't have an account yet? Create a free Asyntai account at [asyntai.com/auth](https://asyntai.com/auth)
 
