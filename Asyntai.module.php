@@ -33,7 +33,7 @@ class Asyntai extends WireData implements Module, ConfigurableModule {
     public static function getModuleInfo() {
         return array(
             'title' => 'Asyntai AI chatbot',
-            'version' => '1.1.0',
+            'version' => '1.2.0',
             'summary' => 'AI assistant / chatbot – Provides instant answers to your website visitors',
             'author' => 'Asyntai',
             'href' => 'https://asyntai.com/',
@@ -82,7 +82,15 @@ class Asyntai extends WireData implements Module, ConfigurableModule {
         // The signed page feed answers on the site root: /?asyntai_feed=...
         $which = $this->wire('input')->get('asyntai_feed');
         if($which === 'products' || $which === 'pages') {
-            $this->handleFeed($which);
+            if($this->wire('modules')->isInstalled('LanguageSupportPageNames')) {
+                // Language page addresses and language status checks only
+                // exist after every module is ready, so answer then.
+                $this->wire()->addHookAfter('ProcessWire::ready', function() use ($which) {
+                    $this->handleFeed($which);
+                });
+            } else {
+                $this->handleFeed($which);
+            }
         }
     }
 
@@ -441,23 +449,42 @@ class Asyntai extends WireData implements Module, ConfigurableModule {
         $total = (int) $pages->count($selector);
         $found = $pages->find($selector . ', start=' . (($pageNo - 1) * $size) . ', limit=' . $size);
 
+        $languages = $this->feedLanguages();
+        $user = $this->wire('user');
+        $userLanguage = $languages ? $user->language : null;
+
         $items = array();
-        foreach($found as $p) {
-            if(!$p->viewable()) continue;
-            $title = trim(html_entity_decode(strip_tags((string) $p->title), ENT_QUOTES, 'UTF-8'));
-            $content = $this->pageText($p);
-            if($title === '' || $content === '') continue;
-            $item = array(
-                'type' => 'page',
-                'title' => $title,
-                'url' => $p->httpUrl,
-                'content' => $content,
-            );
-            if($p->hasField('summary')) {
-                $summary = $this->plainText((string) $p->getFormatted('summary'));
-                if($summary !== '') $item['summary'] = $summary;
+        try {
+            foreach($found as $p) {
+                if(!$p->viewable()) continue;
+
+                if(!$languages) {
+                    $item = $this->pageItem($p, $p->httpUrl);
+                    if($item) $items[] = $item;
+                    continue;
+                }
+
+                // One record per language the page is published in, each with
+                // that language's own address. A language with no translation
+                // shows the default words, so it is left out.
+                $defaultWords = null;
+                foreach($languages as $language) {
+                    $isDefault = $language->isDefault();
+                    if(!$isDefault && !$p->viewable($language)) continue;
+                    $this->setUserLanguage($user, $language);
+                    $item = $this->pageItem($p, $p->localHttpUrl($language));
+                    if(!$item) continue;
+                    $words = $item['title'] . "\n" . $item['content'];
+                    if($isDefault) {
+                        $defaultWords = $words;
+                    } else if($words === $defaultWords) {
+                        continue;
+                    }
+                    $items[] = $item;
+                }
             }
-            $items[] = $item;
+        } finally {
+            if($userLanguage) $this->setUserLanguage($user, $userLanguage);
         }
 
         return array(
@@ -467,6 +494,59 @@ class Asyntai extends WireData implements Module, ConfigurableModule {
             'total' => $total,
             'items' => $items,
         );
+    }
+
+    /** One feed record for a page, in the current user language. Null when it has no words. */
+    protected function pageItem(Page $p, $url) {
+        $title = trim(html_entity_decode(strip_tags((string) $p->getFormatted('title')), ENT_QUOTES, 'UTF-8'));
+        $content = $this->pageText($p);
+        if($title === '' || $content === '') return null;
+        $item = array(
+            'type' => 'page',
+            'title' => $title,
+            'url' => (string) $url,
+            'content' => $content,
+        );
+        if($p->hasField('summary')) {
+            $summary = $this->plainText((string) $p->getFormatted('summary'));
+            if($summary !== '') $item['summary'] = $summary;
+        }
+        return $item;
+    }
+
+    /**
+     * The site languages, default first, when each language has its own page
+     * addresses (LanguageSupportPageNames). Otherwise an empty array, and the
+     * feed serves one record per page as before.
+     */
+    protected function feedLanguages() {
+        $languages = $this->wire('languages');
+        if(!$languages) return array();
+        $modules = $this->wire('modules');
+        if(!$modules->isInstalled('LanguageSupportPageNames')) return array();
+        if(!$modules->isInstalled('LanguageSupportFields')) return array();
+        $home = $this->wire('pages')->get('/');
+        if(!$home->id || !$home->hasHook('localHttpUrl()')) return array();
+        $list = array();
+        foreach($languages as $language) {
+            if(!$language instanceof Language || !$language->id) continue;
+            if($language->isDefault()) {
+                array_unshift($list, $language);
+            } else {
+                $list[] = $language;
+            }
+        }
+        if(count($list) < 2 || !$list[0]->isDefault()) return array();
+        return $list;
+    }
+
+    /** Switch the language used to read field values, without marking the user as changed. */
+    protected function setUserLanguage(User $user, Language $language) {
+        if(method_exists($user, 'setQuietly')) {
+            $user->setQuietly('language', $language);
+        } else {
+            $user->language = $language;
+        }
     }
 
     /** The page's own text fields, in field order, as plain text. */
