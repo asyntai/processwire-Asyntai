@@ -27,13 +27,16 @@ class Asyntai extends WireData implements Module, ConfigurableModule {
     const FEED_PAGE_SIZE = 50;
     const FEED_MAX_PAGE_SIZE = 100;
 
+    /** How deep repeaters inside repeaters are read. */
+    const FEED_REPEATER_DEPTH = 3;
+
     /**
      * Module information
      */
     public static function getModuleInfo() {
         return array(
             'title' => 'Asyntai AI chatbot',
-            'version' => '1.2.0',
+            'version' => '1.3.0',
             'summary' => 'AI assistant / chatbot – Provides instant answers to your website visitors',
             'author' => 'Asyntai',
             'href' => 'https://asyntai.com/',
@@ -549,18 +552,45 @@ class Asyntai extends WireData implements Module, ConfigurableModule {
         }
     }
 
-    /** The page's own text fields, in field order, as plain text. */
-    protected function pageText(Page $p) {
+    /**
+     * The page's own text fields, in field order, as plain text. Text inside
+     * Repeater fields (and types built on them) is read too, item by item.
+     */
+    protected function pageText(Page $p, $depth = 0) {
         $parts = array();
         foreach($p->template->fieldgroup as $field) {
-            if($field->name === 'title') continue;
+            // The page title is sent on its own; a repeater item's title is part of the text.
+            if($field->name === 'title' && $depth === 0) continue;
+            // A field limited to some roles stays hidden from a logged-out visitor.
+            if($field->useRoles && !$p->viewable($field, false)) continue;
             $type = $field->type;
+            if($type instanceof FieldtypeRepeater) {
+                if($depth >= self::FEED_REPEATER_DEPTH) continue;
+                foreach($this->repeaterItems($p->getFormatted($field->name)) as $item) {
+                    $text = $this->pageText($item, $depth + 1);
+                    if($text !== '') $parts[] = $text;
+                }
+                continue;
+            }
             if(!($type instanceof FieldtypeText)) continue;
             if($type instanceof FieldtypeEmail) continue;
             $text = $this->plainText((string) $p->getFormatted($field->name));
             if($text !== '') $parts[] = $text;
         }
         return trim(implode("\n\n", $parts));
+    }
+
+    /** The published items of a repeater value: a list of items, or one item. */
+    protected function repeaterItems($value) {
+        if($value instanceof Page) $value = array($value);
+        if(!is_array($value) && !($value instanceof PageArray)) return array();
+        $items = array();
+        foreach($value as $item) {
+            if(!$item instanceof Page || !$item->id) continue;
+            if($item->isUnpublished() || $item->isHidden()) continue;
+            $items[] = $item;
+        }
+        return $items;
     }
 
     protected function plainText($html) {
